@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudGuard — AI Detection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface2: #f0f0ee;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --text-faint: #9b9b9b;
+    --danger: #c0392b;
+    --danger-bg: #fdf0ee;
+    --danger-border: rgba(192,57,43,0.2);
+    --success: #1a7a4a;
+    --success-bg: #edf7f2;
+    --success-border: rgba(26,122,74,0.2);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--danger-bg);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-text { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+  .logo-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500;
+    color: var(--success);
+    background: var(--success-bg);
+    border: 0.5px solid var(--success-border);
+    padding: 5px 12px; border-radius: 20px;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    background: var(--success);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  /* BODY */
+  .body { max-width: 780px; margin: 0 auto; padding: 36px 24px 80px; }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 14px; font-weight: 500;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-icon {
+    width: 26px; height: 26px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* SAMPLE BUTTONS */
+  .sample-label { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 8px; }
+  .sample-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+
+  .sample-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 13px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; border: 0.5px solid;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .sample-btn:hover { opacity: 0.8; }
+  .sample-btn:active { transform: scale(0.97); }
+  .sample-btn.normal { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .sample-btn.fraud  { background: var(--danger-bg);  color: var(--danger);  border-color: var(--danger-border); }
+  .btn-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .sample-btn.normal .btn-dot { background: var(--success); }
+  .sample-btn.fraud  .btn-dot { background: var(--danger); }
+
+  .fill-indicator {
+    font-size: 11px; color: var(--text-faint);
+    font-style: italic; margin-bottom: 18px; min-height: 16px;
+  }
+
+  /* FORM */
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 20px 0; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }
+
+  .field label { display: block; font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { border-color: var(--text-muted); }
+
+  .v-subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+  .v-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin-bottom: 20px; }
+  .v-field label { display: block; font-size: 10px; color: var(--text-faint); font-family: 'Space Mono', monospace; margin-bottom: 3px; }
+  .v-field input {
+    width: 100%; padding: 5px 5px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .v-field input:focus { border-color: var(--text-muted); }
+
+  .submit-btn {
+    width: 100%; padding: 13px;
+    background: var(--text); color: var(--surface);
+    border: none; border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; letter-spacing: 0.01em;
+    transition: opacity 0.15s;
+    position: relative;
+  }
+  .submit-btn:hover { opacity: 0.85; }
+  .submit-btn:active { opacity: 0.7; }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* RESULT */
+  .result-section { display: none; }
+  .result-section.visible { display: block; }
+
+  .alert-fraud {
+    background: var(--danger-bg);
+    border: 0.5px solid var(--danger-border);
+    border-left: 3px solid var(--danger);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px; margin-bottom: 16px;
+  }
+  .alert-fraud-title {
+    font-size: 14px; font-weight: 500; color: var(--danger);
+    margin-bottom: 4px; display: flex; align-items: center; gap: 8px;
+  }
+  .alert-fraud-sub { font-size: 13px; color: var(--danger); opacity: 0.75; }
+
+  .alert-safe {
+    background: var(--success-bg);
+    border: 0.5px solid var(--success-border);
+    border-left: 3px solid var(--success);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px; margin-bottom: 16px;
+  }
+  .alert-safe-title { font-size: 14px; font-weight: 500; color: var(--success); display: flex; align-items: center; gap: 8px; }
+
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .metric { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px; text-align: center; }
+  .metric-val { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; display: block; color: var(--text); }
+  .metric-val.danger  { color: var(--danger); }
+  .metric-val.success { color: var(--success); }
+  .metric-label { font-size: 10px; color: var(--text-faint); margin-top: 3px; display: block; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .prob-bar-wrap { margin: 12px 0 20px; }
+  .prob-bar-bg { background: var(--border); border-radius: 4px; height: 6px; overflow: hidden; }
+  .prob-bar-fill { height: 100%; border-radius: 4px; transition: width 0.7s cubic-bezier(.4,0,.2,1); }
+  .prob-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-faint); margin-top: 5px; font-family: 'Space Mono', monospace; }
+
+  .rag-box {
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+  }
+  .rag-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-faint); margin-bottom: 10px;
+  }
+  .rag-text { font-size: 13px; color: var(--text); line-height: 1.75; white-space: pre-line; }
+
+  .loading-spinner {
+    display: none;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-link {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .nav-link:hover { background: var(--surface2); }
+  .nav-link.active {
+    background: var(--text);
+    color: var(--surface);
+    border-color: var(--text);
+  }
+
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+        <rect x="1" y="3" width="15" height="11" rx="2" stroke="#c0392b" stroke-width="1.4"/>
+        <line x1="1" y1="6.5" x2="16" y2="6.5" stroke="#c0392b" stroke-width="1.4"/>
+        <rect x="3.5" y="9" width="3.5" height="1.8" rx="0.4" fill="#c0392b"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">FraudGuard</div>
+      <div class="logo-sub">AI Detection System</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link active">İşlem Analizi</a>
+    <a href="/admin" class="nav-link">Monitoring</a>
+  </div>
+</header>
+
+<div class="body">
+  <div class="section-label">İşlem Analizi</div>
+
+  <div class="card">
+    <div class="card-title">
+      <div class="card-icon">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <rect x="1" y="2" width="12" height="9" rx="1.5" stroke="#6b6b6b" stroke-width="1.1"/>
+          <line x1="1" y1="5" x2="13" y2="5" stroke="#6b6b6b" stroke-width="1.1"/>
+          <rect x="3" y="7.5" width="2.5" height="1.5" rx="0.3" fill="#6b6b6b"/>
+        </svg>
+      </div>
+      İşlem Bilgileri
+    </div>
+
+    <div class="sample-label">Hızlı test için örnek işlem seç:</div>
+    <div class="sample-btns">
+      <button class="sample-btn normal" onclick="fillSample('normal1')">
+        <span class="btn-dot"></span>Normal İşlem 1
+      </button>
+      <button class="sample-btn normal" onclick="fillSample('normal2')">
+        <span class="btn-dot"></span>Normal İşlem 2
+      </button>
+      <button class="sample-btn fraud" onclick="fillSample('fraud1')">
+        <span class="btn-dot"></span>Fraud İşlem 1
+      </button>
+      <button class="sample-btn fraud" onclick="fillSample('fraud2')">
+        <span class="btn-dot"></span>Fraud İşlem 2
+      </button>
+    </div>
+    <div class="fill-indicator" id="fill-indicator"></div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label>Tutar (USD)</label>
+        <input type="number" id="amount" placeholder="0.00" step="0.01" min="0"/>
+      </div>
+      <div class="field">
+        <label>Zaman (saniye)</label>
+        <input type="number" id="time" placeholder="0"/>
+      </div>
+      <div class="field">
+        <label>Merchant Kodu</label>
+        <input type="text" id="merchant" placeholder="MCC-5411"/>
+      </div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div class="v-subtitle">Model Özellikleri (V1 – V28)</div>
+    <div class="v-grid" id="v-inputs"></div>
+
+    <button class="submit-btn" id="submit-btn" onclick="runPrediction()">
+      <span id="btn-text">İşlemi Analiz Et</span>
+      <div class="loading-spinner" id="spinner"></div>
+    </button>
+  </div>
+
+  <div class="result-section" id="result-section">
+    <div class="section-label">Analiz Sonucu</div>
+    <div class="card">
+      <div id="alert-box"></div>
+
+      <div class="metrics">
+        <div class="metric">
+          <span class="metric-val" id="prob-val">—</span>
+          <span class="metric-label">Fraud Olasılığı</span>
+        </div>
+        <div class="metric">
+          <span class="metric-val" id="risk-val">—</span>
+          <span class="metric-label">Risk Seviyesi</span>
+        </div>
+        <div class="metric">
+          <span class="metric-val" id="time-val" style="font-size:14px; padding-top:4px;">—</span>
+          <span class="metric-label">İşlem Saati</span>
+        </div>
+      </div>
+
+      <div class="prob-bar-wrap">
+        <div class="prob-bar-bg">
+          <div class="prob-bar-fill" id="prob-bar" style="width:0%"></div>
+        </div>
+        <div class="prob-labels"><span>Güvenli</span><span>Şüpheli</span></div>
+      </div>
+
+      <div class="rag-box" id="rag-section" style="display:none;">
+        <div class="rag-label">RAG — AI Analiz Yorumu</div>
+        <div class="rag-text" id="rag-text"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SAMPLES = {
+  normal1: {
+    label: 'Normal İşlem 1 — Market alışverişi, 43.25 USD',
+    amount: 43.25, time: 52200, merchant: 'MCC-5411',
+    v: [-0.31,1.11,1.07,-0.14,0.45,0.20,-0.23,0.09,0.35,0.01,
+        -0.40,-0.20,-0.80,-0.10,0.60,-0.20,0.10,0.02,0.20,0.15,
+        -0.01,0.10,0.25,-0.12,-0.10,0.02,-0.01,-0.01]
+  },
+  normal2: {
+    label: 'Normal İşlem 2 — Restoran, 18.90 USD',
+    amount: 18.90, time: 72000, merchant: 'MCC-5812',
+    v: [1.19,0.26,0.16,0.44,-0.36,-0.05,0.48,0.08,-0.25,-0.16,
+        -0.29,-0.10,-0.45,-0.02,0.30,-0.10,0.05,0.01,0.10,0.08,
+        0.00,0.05,0.12,-0.05,-0.04,0.01,0.00,0.00]
+  },
+  fraud1: {
+    label: 'Fraud İşlem 1 — Sabah 11:00, 364.19 USD, %100 fraud',
+    amount: 364.19, time: 41505, merchant: 'MCC-7011',
+    v: [-16.5265, 8.5850, -18.6499, 9.5056, -13.7938, -2.8324, -16.7017,
+         7.5173, -8.5071, -14.1102,  5.2992, -10.8340,  1.6711,  -9.3739,
+         0.3608,  -9.8992, -19.2363, -8.3986,  3.1017,  -1.5149,
+         1.1907,  -1.1277,  -2.3586,  0.6735,  -1.4137,  -0.4628,
+        -2.0186,  -1.0428]
+  },
+  fraud2: {
+    label: 'Fraud İşlem 2 — Sabah 07:00, 99.99 USD, %100 fraud',
+    amount: 99.99, time: 27252, merchant: 'MCC-4829',
+    v: [-25.9424, 14.6020, -27.3687,  6.3784, -19.1040, -4.6848, -18.2614,
+        17.0526,  -3.7426,  -8.2337,  4.6648,  -6.5257,  0.9238,  -6.3260,
+        -0.0702,  -5.8384, -12.0617,  -4.7733,  0.8530,   1.6673,
+         1.7843,  -1.9178,  -1.2358,  0.1611,   1.8204,  -0.2194,
+         1.3888,   0.4068]
+  }
+};
+
+  // V1-V28 inputlarını oluştur
+  const vGrid = document.getElementById('v-inputs');
+  for (let i = 1; i <= 28; i++) {
+    const div = document.createElement('div');
+    div.className = 'v-field';
+    div.innerHTML = `<label>V${i}</label><input type="number" id="v${i}" value="0.00" step="0.01"/>`;
+    vGrid.appendChild(div);
+  }
+
+  function fillSample(key) {
+    const s = SAMPLES[key];
+    document.getElementById('amount').value = s.amount;
+    document.getElementById('time').value = s.time;
+    document.getElementById('merchant').value = s.merchant;
+    s.v.forEach((val, i) => {
+      document.getElementById('v' + (i + 1)).value = val;
+    });
+    document.getElementById('fill-indicator').textContent = 'Yüklendi: ' + s.label;
+    document.getElementById('result-section').classList.remove('visible');
+  }
+
+  function getTimeLabel(sec) {
+    const h = Math.floor((sec % 86400) / 3600);
+    const label = h < 6 ? 'Gece' : h < 12 ? 'Sabah' : h < 18 ? 'Öğlen' : 'Akşam';
+    return String(h).padStart(2, '0') + ':00 (' + label + ')';
+  }
+
+  function getRisk(prob) {
+    if (prob < 0.5) return { label: 'Düşük',  cls: 'success' };
+    if (prob < 0.7) return { label: 'Orta',   cls: '' };
+    if (prob < 0.9) return { label: 'Yüksek', cls: 'danger' };
+    return { label: 'Kritik', cls: 'danger' };
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('submit-btn');
+    const txt = document.getElementById('btn-text');
+    const spin = document.getElementById('spinner');
+    btn.disabled = on;
+    txt.style.display = on ? 'none' : 'inline';
+    spin.style.display = on ? 'block' : 'none';
+  }
+
+  async function runPrediction() {
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const time   = parseFloat(document.getElementById('time').value) || 0;
+    const vs     = [];
+    for (let i = 1; i <= 28; i++) {
+      vs.push(parseFloat(document.getElementById('v' + i).value) || 0);
+    }
+
+    // features sırası: Time, V1-V28, Amount (toplam 30)
+    const features = [time, ...vs, amount];
+
+    setLoading(true);
+
+    try {
+      const resp = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ features })
+      });
+
+      const data = await resp.json();
+      renderResult(data, time);
+    } catch (err) {
+      alert('Sunucuya bağlanılamadı. FastAPI çalışıyor mu?');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResult(data, timeSec) {
+    const prob     = data.fraud_probability / 100;
+    const pct      = Math.round(data.fraud_probability);
+    const isFraud  = data.is_fraud;
+    const risk     = getRisk(prob);
+
+    document.getElementById('result-section').classList.add('visible');
+
+    document.getElementById('prob-val').textContent = pct + '%';
+    document.getElementById('prob-val').className = 'metric-val ' + (isFraud ? 'danger' : 'success');
+    document.getElementById('risk-val').textContent = risk.label;
+    document.getElementById('risk-val').className = 'metric-val ' + risk.cls;
+    document.getElementById('time-val').textContent = getTimeLabel(timeSec);
+
+    const bar = document.getElementById('prob-bar');
+    bar.style.width = pct + '%';
+    bar.style.background = isFraud ? '#c0392b' : '#1a7a4a';
+
+    const alertBox = document.getElementById('alert-box');
+    if (isFraud) {
+      alertBox.innerHTML = `
+        <div class="alert-fraud">
+          <div class="alert-fraud-title">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+              <path d="M7.5 1.5L13.5 12.5H1.5L7.5 1.5Z" stroke="#c0392b" stroke-width="1.3" stroke-linejoin="round"/>
+              <line x1="7.5" y1="5.5" x2="7.5" y2="9" stroke="#c0392b" stroke-width="1.3"/>
+              <circle cx="7.5" cy="11" r="0.7" fill="#c0392b"/>
+            </svg>
+            Bu işlem fraud olabilir
+          </div>
+          <div class="alert-fraud-sub">Lütfen müşteri temsilcinize ulaşın. İşlem incelemeye alındı.</div>
+        </div>`;
+
+      const ragSection = document.getElementById('rag-section');
+      ragSection.style.display = 'block';
+      document.getElementById('rag-text').textContent = data.rag_explanation || '';
+    } else {
+      alertBox.innerHTML = `
+        <div class="alert-safe">
+          <div class="alert-safe-title">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+              <circle cx="7.5" cy="7.5" r="6" stroke="#1a7a4a" stroke-width="1.3"/>
+              <polyline points="4.5,7.5 6.5,9.5 10.5,5.5" stroke="#1a7a4a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            İşlem güvenli görünüyor
+          </div>
+        </div>`;
+      document.getElementById('rag-section').style.display = 'none';
+    }
+
+    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+
+</body>
+</html>

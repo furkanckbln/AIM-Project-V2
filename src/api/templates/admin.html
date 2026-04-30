@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudGuard — Admin Monitoring</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface2: #f0f0ee;
+    --border: rgba(0,0,0,0.1);
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --text-faint: #9b9b9b;
+    --danger: #c0392b;
+    --danger-bg: #fdf0ee;
+    --danger-border: rgba(192,57,43,0.2);
+    --success: #1a7a4a;
+    --success-bg: #edf7f2;
+    --success-border: rgba(26,122,74,0.2);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+
+  .header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: var(--danger-bg); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-text { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+  .logo-sub  { font-size: 11px; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; }
+
+  .nav-links { display: flex; gap: 8px; }
+  .nav-link {
+    font-size: 12px; font-weight: 500;
+    padding: 6px 14px; border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .nav-link:hover { background: var(--surface2); }
+  .nav-link.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+
+  .body { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .section-label { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 8px; }
+
+  .metrics-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
+  .metric-val { font-family: 'Space Mono', monospace; font-size: 26px; font-weight: 700; display: block; color: var(--text); }
+  .metric-val.danger  { color: var(--danger); }
+  .metric-val.success { color: var(--success); }
+  .metric-val.warning { color: #b7770d; }
+  .metric-label { font-size: 10px; color: var(--text-faint); margin-top: 4px; display: block; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .controls { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+
+  .btn {
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 0.5px solid;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-start { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .btn-stop  { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .speed-label { font-size: 12px; color: var(--text-muted); }
+  .speed-select {
+    padding: 7px 10px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .live-badge {
+    display: none; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 500;
+    color: var(--danger);
+    background: var(--danger-bg);
+    border: 0.5px solid var(--danger-border);
+    padding: 5px 10px; border-radius: 20px;
+    margin-left: auto;
+  }
+  .live-badge.visible { display: flex; }
+  .live-dot { width: 6px; height: 6px; background: var(--danger); border-radius: 50%; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+
+  .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { position: sticky; top: 0; background: var(--surface2); z-index: 2; }
+  thead th {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-faint);
+    padding: 12px 16px; text-align: left;
+    border-bottom: 0.5px solid var(--border);
+    font-weight: 400;
+  }
+  tbody tr { border-bottom: 0.5px solid var(--border); transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr.fraud-row { background: var(--danger-bg); }
+  tbody tr.fraud-row:hover { background: #fae4e1; }
+
+  td { padding: 11px 16px; color: var(--text-muted); vertical-align: middle; }
+  td.mono { font-family: 'Space Mono', monospace; font-size: 12px; }
+  td.bold { color: var(--text); font-weight: 500; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px; font-weight: 500;
+    padding: 3px 10px; border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+  }
+  .badge-fraud   { background: var(--danger-bg);  color: var(--danger);  border: 0.5px solid var(--danger-border); }
+  .badge-normal  { background: var(--success-bg); color: var(--success); border: 0.5px solid var(--success-border); }
+
+  .prob-cell { display: flex; align-items: center; gap: 8px; }
+  .prob-mini-bg { flex: 1; background: var(--border); border-radius: 3px; height: 4px; overflow: hidden; max-width: 80px; }
+  .prob-mini-fill { height: 100%; border-radius: 3px; }
+
+  .empty-state {
+    padding: 48px;
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13px;
+  }
+  .empty-state p { margin-top: 6px; }
+
+  .fraud-alert-toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--danger);
+    color: white;
+    padding: 12px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500;
+    box-shadow: 0 4px 16px rgba(192,57,43,0.3);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(.4,0,.2,1);
+    z-index: 100;
+    max-width: 320px;
+  }
+  .fraud-alert-toast.show { transform: translateY(0); opacity: 1; }
+  .toast-title { font-size: 12px; opacity: 0.8; margin-bottom: 2px; font-weight: 400; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+        <rect x="1" y="3" width="15" height="11" rx="2" stroke="#c0392b" stroke-width="1.4"/>
+        <line x1="1" y1="6.5" x2="16" y2="6.5" stroke="#c0392b" stroke-width="1.4"/>
+        <rect x="3.5" y="9" width="3.5" height="1.8" rx="0.4" fill="#c0392b"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">FraudGuard</div>
+      <div class="logo-sub">Admin Monitoring</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link">İşlem Analizi</a>
+    <a href="/admin" class="nav-link active">Monitoring</a>
+  </div>
+</header>
+
+<div class="body">
+  <div class="section-label">Canlı İşlem Akışı</div>
+
+  <div class="metrics-row">
+    <div class="metric">
+      <span class="metric-val" id="total-count">0</span>
+      <span class="metric-label">Toplam İşlem</span>
+    </div>
+    <div class="metric">
+      <span class="metric-val success" id="normal-count">0</span>
+      <span class="metric-label">Normal</span>
+    </div>
+    <div class="metric">
+      <span class="metric-val danger" id="fraud-count">0</span>
+      <span class="metric-label">Fraud</span>
+    </div>
+    <div class="metric">
+      <span class="metric-val warning" id="fraud-rate">%0.0</span>
+      <span class="metric-label">Fraud Oranı</span>
+    </div>
+    <div class="metric">
+      <span class="metric-val" id="avg-prob">—</span>
+      <span class="metric-label">Ort. Fraud Olasılığı</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-start" id="btn-start" onclick="startStream()">Akışı Başlat</button>
+    <button class="btn btn-stop"  id="btn-stop"  onclick="stopStream()" disabled>Durdur</button>
+    <span class="speed-label">Hız:</span>
+    <select class="speed-select" id="speed-select">
+      <option value="2.0">Yavaş (2s)</option>
+      <option value="1.0" selected>Normal (1s)</option>
+      <option value="0.5">Hızlı (0.5s)</option>
+      <option value="0.2">Çok Hızlı (0.2s)</option>
+    </select>
+    <div class="live-badge" id="live-badge">
+      <div class="live-dot"></div>
+      CANLI
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Saat</th>
+            <th>Tutar (USD)</th>
+            <th>Fraud Olasılığı</th>
+            <th>Tahmin</th>
+            <th>Gerçek Etiket</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" style="margin: 0 auto 8px; display: block;">
+                  <rect x="2" y="6" width="28" height="20" rx="3" stroke="#9b9b9b" stroke-width="1.5"/>
+                  <line x1="2" y1="12" x2="30" y2="12" stroke="#9b9b9b" stroke-width="1.5"/>
+                  <rect x="6" y="17" width="8" height="3" rx="0.8" fill="#9b9b9b"/>
+                </svg>
+                <p>Akışı başlatmak için "Akışı Başlat" butonuna tıklayın.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="fraud-alert-toast" id="toast">
+  <div class="toast-title">Fraud Tespit Edildi</div>
+  <div id="toast-body"></div>
+</div>
+
+<script>
+  let evtSource  = null;
+  let totalCount = 0;
+  let fraudCount = 0;
+  let probSum    = 0;
+  let toastTimer = null;
+
+  function startStream() {
+    const interval = document.getElementById('speed-select').value;
+    evtSource = new EventSource(`/stream?interval=${interval}`);
+
+    document.getElementById('btn-start').disabled = true;
+    document.getElementById('btn-stop').disabled  = false;
+    document.getElementById('speed-select').disabled = true;
+    document.getElementById('live-badge').classList.add('visible');
+
+    // İlk boş satırı temizle
+    document.getElementById('table-body').innerHTML = '';
+
+    evtSource.onmessage = function(e) {
+      const data = JSON.parse(e.data);
+
+      if (data.done) {
+        stopStream();
+        return;
+      }
+
+      totalCount++;
+      probSum += data.fraud_probability;
+      if (data.is_fraud) fraudCount++;
+
+      updateMetrics();
+      addRow(data);
+
+      if (data.is_fraud) showToast(data);
+    };
+
+    evtSource.onerror = function() {
+      stopStream();
+    };
+  }
+
+  function stopStream() {
+    if (evtSource) { evtSource.close(); evtSource = null; }
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').disabled  = true;
+    document.getElementById('speed-select').disabled = false;
+    document.getElementById('live-badge').classList.remove('visible');
+  }
+
+  function updateMetrics() {
+    const fraudRate = totalCount > 0 ? (fraudCount / totalCount * 100).toFixed(1) : '0.0';
+    const avgProb   = totalCount > 0 ? (probSum / totalCount).toFixed(1) : '—';
+
+    document.getElementById('total-count').textContent  = totalCount;
+    document.getElementById('normal-count').textContent = totalCount - fraudCount;
+    document.getElementById('fraud-count').textContent  = fraudCount;
+    document.getElementById('fraud-rate').textContent   = '%' + fraudRate;
+    document.getElementById('avg-prob').textContent     = avgProb + '%';
+  }
+
+  function addRow(data) {
+    const tbody = document.getElementById('table-body');
+    const tr    = document.createElement('tr');
+
+    if (data.is_fraud) tr.classList.add('fraud-row');
+
+    const trueLabel = data.true_label === 1
+      ? '<span class="badge badge-fraud">Fraud</span>'
+      : '<span class="badge badge-normal">Normal</span>';
+
+    const predLabel = data.is_fraud
+      ? '<span class="badge badge-fraud">Fraud</span>'
+      : '<span class="badge badge-normal">Normal</span>';
+
+    const barColor = data.is_fraud ? '#c0392b' : '#1a7a4a';
+    const probBar  = `
+      <div class="prob-cell">
+        <span class="mono">${data.fraud_probability}%</span>
+        <div class="prob-mini-bg">
+          <div class="prob-mini-fill" style="width:${data.fraud_probability}%; background:${barColor};"></div>
+        </div>
+      </div>`;
+
+    tr.innerHTML = `
+      <td class="mono">${totalCount}</td>
+      <td class="mono">${String(data.hour).padStart(2,'0')}:00 (${data.time_of_day})</td>
+      <td class="bold mono">$${data.amount.toFixed(2)}</td>
+      <td>${probBar}</td>
+      <td>${predLabel}</td>
+      <td>${trueLabel}</td>
+    `;
+
+    tbody.insertBefore(tr, tbody.firstChild);
+
+    // Maksimum 200 satır tut
+    while (tbody.rows.length > 200) {
+      tbody.deleteRow(tbody.rows.length - 1);
+    }
+  }
+
+  function showToast(data) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-body').textContent =
+      `${String(data.hour).padStart(2,'0')}:00 — $${data.amount.toFixed(2)} — %${data.fraud_probability}`;
+
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+  }
+</script>
+
+</body>
+</html>

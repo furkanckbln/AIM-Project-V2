@@ -1,0 +1,9 @@
+data/raw/
+__pycache__/
+*.pyc
+.env
+outputs/models/*.pt
+outputs/models/*.pkl
+outputs/chroma_db/
+.idea/
+*.pth
